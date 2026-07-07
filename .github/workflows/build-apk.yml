@@ -30,14 +30,30 @@ jobs:
         run: npm run build
 
       - name: Sync Capacitor
-        run: npx cap sync android
+        run: |
+          set +e
+          npx cap sync android > sync_output.log 2>&1
+          code=$?
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          cat sync_output.log >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          cat sync_output.log
+          exit $code
 
       - name: Grant execute permission for gradlew
         run: chmod +x android/gradlew
 
       - name: Build debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: |
+          set +e
+          ./gradlew assembleDebug --no-daemon --stacktrace > gradle_output.log 2>&1
+          code=$?
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          tail -c 60000 gradle_output.log >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          cat gradle_output.log
+          exit $code
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
